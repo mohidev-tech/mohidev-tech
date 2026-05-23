@@ -2,22 +2,32 @@
 
 **DevSecOps / platform-security engineer.** I build the boring, hardened plumbing that keeps shipping safe at speed — Kubernetes, GitOps, secrets, scanning, runtime detection, supply-chain integrity.
 
-🛠️ Currently building: a **GitOps-driven, security-hardened Kubernetes platform** — Terraform + Argo CD + Vault + Trivy + Prometheus, deploying a real multi-service app with image scanning, secret injection, autoscaling, and SLO-based alerting.
+🛠️ **Now shipping:** a complete portfolio that demonstrates security at every layer — from the IaC that builds the cluster, through the pipeline that signs the images, the admission gate that lets them in, the mesh that secures their traffic, all the way to runtime detection for what slips past.
 
 ---
 
 ### 🚩 Flagship
 
-**[devsecops-platform](https://github.com/mohidev-tech/devsecops-platform)** — End-to-end DevSecOps platform. Terraform provisions the cluster, Argo CD does GitOps, Vault manages secrets, Trivy gates the pipeline, Prometheus/Grafana drives SLOs. One repo, one story: how a platform-security team ships software.
+**[devsecops-platform](https://github.com/mohidev-tech/devsecops-platform)** — End-to-end GitOps-driven Kubernetes platform. Terraform + Argo CD + Vault + Kyverno + Prometheus deploying a real two-service app with image scanning, secret injection, autoscaling, and 14.4× burn-rate SLO alerts. One `make secure-mode` brings it all up.
 
-### 🛰️ Satellites
+### 🛰️ Satellites — each one a different security layer
 
-| Repo | What it proves |
-|---|---|
-| **[cspm-scanner](https://github.com/mohidev-tech/cspm-scanner)** | Go CLI that scans cloud + IaC for misconfigurations, maps findings to SOC2 / NIST / CIS via OPA/Rego policies |
-| **[secure-supply-chain](https://github.com/mohidev-tech/secure-supply-chain)** | Reference CI/CD with SAST/DAST/SCA, Sigstore/Cosign image signing, SBOM generation, admission control rejecting unsigned images |
-| **[zero-trust-k8s](https://github.com/mohidev-tech/zero-trust-k8s)** | Cluster zero-trust lab: Istio mTLS, OPA Gatekeeper admission policies, Vault-backed identity-based secrets |
-| **[runtime-detect](https://github.com/mohidev-tech/runtime-detect)** | Kubernetes runtime threat detection with Falco/eBPF, custom rules, events piped into a queryable SIEM backend |
+| Layer | Repo | What it proves |
+|---|---|---|
+| 🔍 **IaC scan** | [cspm-scanner](https://github.com/mohidev-tech/cspm-scanner) | Go CLI that scans Terraform for cloud misconfigs and **maps every finding to SOC2 / NIST / CIS**. Zero credentials. SARIF for the GitHub Security tab. |
+| 🔐 **Build & sign** | [secure-supply-chain](https://github.com/mohidev-tech/secure-supply-chain) | Reference CI: gosec + govulncheck + Trivy → buildx → syft SBOM → **cosign keyless sign** → cosign attest SBOM → Kyverno verifyImages policy. SLSA mapping included. |
+| 🔒 **Cluster zero-trust** | [zero-trust-k8s](https://github.com/mohidev-tech/zero-trust-k8s) | Istio STRICT mTLS + AuthorizationPolicy + 4 Gatekeeper constraints + a Go RBAC audit CLI. A `verify-zt.sh` script with 4 pass/fail assertions proves enforcement is real, not theatre. |
+| 🛰️ **Runtime detection** | [runtime-detect](https://github.com/mohidev-tech/runtime-detect) | Falco eBPF + Falcosidekick + Loki + Grafana dashboard + a Go **hunt-as-code CLI**. `attack-sim.sh` trips every rule on purpose; `verify-detect.sh` proves every trip landed in Loki. |
+
+### 🧭 Principle
+
+> **Quality over quantity.** Five repos done well, each provable end-to-end. Every claim has a script that demonstrates it.
+>
+> **Local-first, cloud-fluent.** Everything runs on `kind` for $0; cloud variants exist via Terraform (`apply` → screenshot → `destroy`, ~$0.15/hour).
+>
+> **Security in the build, not bolted on.** Signing, scanning, admission, runtime — same workflow, different layer.
+>
+> **No marketing security.** If a repo says "zero trust is enforced," there's a script in `scripts/verify-*.sh` that proves it. If a checker says "no findings," there's a `testdata/bad/` directory that the checker can find findings in.
 
 ### 🔧 Stack
 
@@ -26,14 +36,31 @@
 ![Terraform](https://img.shields.io/badge/-Terraform-7B42BC?logo=terraform&logoColor=white)
 ![Argo CD](https://img.shields.io/badge/-Argo%20CD-EF7B4D?logo=argo&logoColor=white)
 ![Vault](https://img.shields.io/badge/-Vault-000000?logo=vault&logoColor=white)
-![Trivy](https://img.shields.io/badge/-Trivy-1904DA?logo=aqua&logoColor=white)
+![Istio](https://img.shields.io/badge/-Istio-466BB0?logo=istio&logoColor=white)
 ![Falco](https://img.shields.io/badge/-Falco-00B5AD)
+![Kyverno](https://img.shields.io/badge/-Kyverno-1D4ED8)
+![Gatekeeper](https://img.shields.io/badge/-Gatekeeper-7B61FF)
 ![OPA](https://img.shields.io/badge/-OPA-7B68EE)
 ![Sigstore](https://img.shields.io/badge/-Sigstore-2E2E2E)
+![Trivy](https://img.shields.io/badge/-Trivy-1904DA?logo=aqua&logoColor=white)
+![Prometheus](https://img.shields.io/badge/-Prometheus-E6522C?logo=prometheus&logoColor=white)
+![Grafana](https://img.shields.io/badge/-Grafana-F46800?logo=grafana&logoColor=white)
+![Loki](https://img.shields.io/badge/-Loki-F46800)
+![eBPF](https://img.shields.io/badge/-eBPF-2D2D2D)
 
-### 🧭 Principle
+### 📊 The trust chain in one picture
 
-> Quality over quantity. Local-first (`kind`/`k3d` + Docker Compose), cloud-fluent (one short-lived, Terraformed env per project — `apply`, screenshot, `destroy`). Cost story up front. Security in the build, not bolted on.
+```
+   IaC scan         Build & sign        Admission             Mesh           Runtime
+  ──────────       ─────────────       ───────────         ──────────       ──────────
+  cspm-scanner →   secure-supply →     Kyverno /       →   Istio mTLS  →    Falco eBPF
+                   chain                Gatekeeper          STRICT           +
+  Terraform        cosign keyless       trusted-          AuthorizationPol  Loki SIEM
+  → SARIF →        SBOM attest          registry          default-deny      + hunt CLI
+  GitHub Sec
+```
+
+Each step has a repo, an ADR explaining the choice, a script that demonstrates it works, and tests.
 
 ### 📫 Contact
 
