@@ -62,7 +62,3 @@
 
 Each step has a repo, an ADR explaining the choice, a script that demonstrates it works, and tests.
 
-### 📫 Contact
-
-- LinkedIn: _(add your URL)_
-- Email: _(add your email)_
